@@ -1,209 +1,542 @@
 <!DOCTYPE html>
 <html lang="ko">
 <head>
-<meta charset="UTF-8">
+<meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>Derivative Graphing Calculator</title>
-<script src="https://cdnjs.cloudflare.com/ajax/libs/mathjs/12.4.1/math.min.js"></script>
+<title>미분 그래프 계산기</title>
+<meta name="description" content="함수를 입력하면 도함수를 기호로 계산하고 f(x)와 f'(x) 그래프를 함께 그려 주는 웹 계산기. 삼각함수, 로그, 지수, 제곱근 등을 지원합니다.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=JetBrains+Mono:wght@400;600&family=Noto+Sans+KR:wght@400;500;700&display=swap" rel="stylesheet">
 <style>
   :root {
-    --bg: #f6f7f9; --panel: #ffffff; --ink: #1d2433; --muted: #667085;
-    --line: #d9dde5; --f: #2563eb; --fp: #e0392b; --tan: #0f9d58; --accent: #2563eb;
+    --bg: #eef2f5;
+    --panel: #ffffff;
+    --ink: #1b2733;
+    --muted: #5d6b79;
+    --line: #d5dde4;
+    --grid: #e3e9ee;
+    --axis: #8896a3;
+    --f: #2456e6;
+    --d: #d6336c;
+    --focus: #2456e6;
+    --err-bg: #fdecef;
+    --err-ink: #9b1c3a;
+    --sans: "Noto Sans KR", system-ui, -apple-system, "Segoe UI", "Malgun Gothic", sans-serif;
+    --mono: "JetBrains Mono", ui-monospace, "SF Mono", Consolas, "D2Coding", monospace;
   }
   @media (prefers-color-scheme: dark) {
-    :root { --bg: #14171d; --panel: #1d222b; --ink: #e8ebf1; --muted: #9aa3b2;
-            --line: #323947; --f: #6ea0ff; --fp: #ff7a6b; --tan: #4cd08a; --accent: #6ea0ff; }
+    :root {
+      --bg: #12181e;
+      --panel: #1a222a;
+      --ink: #e6edf3;
+      --muted: #93a1ae;
+      --line: #2c3742;
+      --grid: #232d37;
+      --axis: #6f7f8d;
+      --f: #6f9bff;
+      --d: #ff7aa8;
+      --focus: #6f9bff;
+      --err-bg: #3a1c25;
+      --err-ink: #ffb3c4;
+    }
   }
   * { box-sizing: border-box; }
-  body { margin: 0; background: var(--bg); color: var(--ink);
-         font-family: system-ui, -apple-system, "Segoe UI", "Noto Sans KR", sans-serif; }
-  main { max-width: 820px; margin: 0 auto; padding: 24px 16px 40px; }
-  h1 { font-size: 1.5rem; margin: 0 0 4px; }
-  p.sub { margin: 0 0 18px; color: var(--muted); font-size: .95rem; }
-  .panel { background: var(--panel); border: 1px solid var(--line); border-radius: 10px; padding: 14px; margin-bottom: 14px; }
-  .row { display: flex; flex-wrap: wrap; gap: 10px; align-items: end; }
-  label { display: flex; flex-direction: column; font-size: .85rem; color: var(--muted); gap: 4px; }
-  input { font: inherit; color: var(--ink); background: var(--bg); border: 1px solid var(--line);
-          border-radius: 6px; padding: 8px 10px; }
-  input:focus, button:focus-visible { outline: 2px solid var(--accent); outline-offset: 1px; }
-  .grow { flex: 1 1 240px; } .grow input { width: 100%; }
-  .small input { width: 90px; }
-  button { font: inherit; border: 1px solid var(--line); background: var(--panel); color: var(--ink);
-           border-radius: 6px; padding: 8px 16px; cursor: pointer; }
-  button.primary { background: var(--accent); border-color: var(--accent); color: #fff; }
-  .examples { margin-top: 10px; display: flex; flex-wrap: wrap; gap: 6px; align-items: center;
-              color: var(--muted); font-size: .85rem; }
-  .examples button { padding: 3px 10px; font-size: .85rem; }
-  canvas { width: 100%; height: auto; display: block; background: var(--panel);
-           border: 1px solid var(--line); border-radius: 10px; }
-  .legend { display: flex; gap: 16px; flex-wrap: wrap; margin-top: 10px; font-size: .9rem; }
-  .sw { display: inline-block; width: 18px; height: 3px; vertical-align: middle; margin-right: 6px; border-radius: 2px; }
-  #info { font-family: ui-monospace, Menlo, Consolas, monospace; font-size: .95rem; line-height: 1.7; word-break: break-all; }
-  #error { color: var(--fp); min-height: 1.2em; margin: 8px 0 0; font-size: .9rem; }
+  html { -webkit-text-size-adjust: 100%; }
+  body {
+    margin: 0;
+    background: var(--bg);
+    color: var(--ink);
+    font-family: var(--sans);
+    line-height: 1.55;
+  }
+  .wrap { max-width: 980px; margin: 0 auto; padding: 28px 18px 48px; }
+  h1 { font-size: 1.5rem; font-weight: 700; margin: 0 0 4px; letter-spacing: -0.01em; }
+  .sub { margin: 0 0 20px; color: var(--muted); font-size: 0.95rem; }
+
+  .controls {
+    background: var(--panel);
+    border: 1px solid var(--line);
+    border-radius: 10px;
+    padding: 14px;
+    display: grid;
+    gap: 12px;
+  }
+  .row { display: flex; flex-wrap: wrap; gap: 12px; align-items: end; }
+  .field { display: flex; flex-direction: column; gap: 4px; min-width: 0; }
+  .field.grow { flex: 1 1 280px; }
+  label { font-size: 0.82rem; color: var(--muted); }
+  input[type="text"] {
+    font: inherit;
+    font-family: var(--mono);
+    font-size: 1rem;
+    color: var(--ink);
+    background: var(--bg);
+    border: 1px solid var(--line);
+    border-radius: 6px;
+    padding: 9px 11px;
+    width: 100%;
+  }
+  .field.range input { width: 110px; }
+  input:focus-visible, button:focus-visible, summary:focus-visible, canvas:focus-visible {
+    outline: 2px solid var(--focus);
+    outline-offset: 2px;
+  }
+  .btns { display: flex; gap: 8px; }
+  button {
+    font: inherit;
+    font-weight: 500;
+    border-radius: 6px;
+    padding: 9px 16px;
+    cursor: pointer;
+    border: 1px solid var(--line);
+    background: var(--panel);
+    color: var(--ink);
+  }
+  button.primary { background: var(--f); border-color: var(--f); color: #fff; }
+  @media (prefers-color-scheme: dark) { button.primary { color: #0b1220; } }
+  button:active { transform: translateY(1px); }
+
+  .chips { display: flex; flex-wrap: wrap; gap: 6px; align-items: center; }
+  .chips span { font-size: 0.82rem; color: var(--muted); margin-right: 2px; }
+  .chip {
+    font-family: var(--mono);
+    font-size: 0.82rem;
+    padding: 4px 9px;
+    border-radius: 999px;
+    background: var(--bg);
+  }
+
+  .error {
+    margin-top: 12px;
+    padding: 10px 12px;
+    border-radius: 6px;
+    background: var(--err-bg);
+    color: var(--err-ink);
+    font-size: 0.92rem;
+  }
+  .error[hidden] { display: none; }
+
+  .plot {
+    margin-top: 14px;
+    background: var(--panel);
+    border: 1px solid var(--line);
+    border-radius: 10px;
+    padding: 10px;
+  }
+  .canvas-box { position: relative; width: 100%; }
+  canvas { display: block; width: 100%; touch-action: pan-y; cursor: crosshair; border-radius: 4px; }
+  .legend { display: flex; flex-wrap: wrap; gap: 16px; padding: 8px 4px 2px; font-size: 0.9rem; }
+  .key { display: inline-flex; align-items: center; gap: 7px; }
+  .swatch { width: 22px; height: 3px; border-radius: 2px; }
+  .readout {
+    font-family: var(--mono);
+    font-size: 0.85rem;
+    color: var(--muted);
+    min-height: 1.6em;
+    padding: 2px 4px 4px;
+    margin-left: auto;
+  }
+
+  .result {
+    margin-top: 14px;
+    background: var(--panel);
+    border: 1px solid var(--line);
+    border-radius: 10px;
+    padding: 14px;
+    display: grid;
+    gap: 10px;
+  }
+  .result[hidden] { display: none; }
+  .formula { display: grid; grid-template-columns: auto 1fr; gap: 4px 12px; align-items: baseline; }
+  .formula dt { font-family: var(--mono); font-weight: 600; }
+  .formula dt.f { color: var(--f); }
+  .formula dt.d { color: var(--d); }
+  .formula dd { margin: 0; font-family: var(--mono); font-size: 0.95rem; overflow-wrap: anywhere; }
+  .note { margin: 0; font-size: 0.85rem; color: var(--muted); }
+
+  details { margin-top: 14px; background: var(--panel); border: 1px solid var(--line); border-radius: 10px; padding: 12px 14px; }
+  summary { cursor: pointer; font-weight: 500; }
+  details ul { margin: 10px 0 0; padding-left: 1.1rem; color: var(--muted); font-size: 0.92rem; }
+  details code { font-family: var(--mono); color: var(--ink); font-size: 0.88em; }
+
+  @media (max-width: 520px) {
+    .field.range { flex: 1 1 100px; }
+    .field.range input { width: 100%; }
+    .readout { margin-left: 0; width: 100%; }
+  }
 </style>
 </head>
 <body>
-<main>
-  <h1>Derivative Graphing Calculator</h1>
-  <p class="sub">함수를 입력하면 f(x)와 도함수 f'(x)를 한 그래프에 그려줍니다. 곱셈은 <code>*</code>, 거듭제곱은 <code>**</code> 또는 <code>^</code>를 쓰세요.</p>
+<main class="wrap">
+  <h1>미분 그래프 계산기</h1>
+  <p class="sub">함수를 입력하면 도함수를 구하고, f(x)와 f′(x)를 한 그래프에 그립니다.</p>
 
-  <div class="panel">
+  <section class="controls" aria-label="입력">
     <div class="row">
-      <label class="grow">f(x) =
-        <input id="expr" value="x**2" autocomplete="off" spellcheck="false">
-      </label>
-      <label class="small">X min <input id="xmin" value="-10"></label>
-      <label class="small">X max <input id="xmax" value="10"></label>
-      <label class="small">접선 x₀ <input id="x0" value="2" placeholder="비우면 끔"></label>
-      <button class="primary" id="plot">Plot</button>
-      <button id="clear">Clear</button>
+      <div class="field grow">
+        <label for="expr">f(x) =</label>
+        <input id="expr" type="text" value="x*sin(x)" autocomplete="off" spellcheck="false" autocapitalize="off">
+      </div>
+      <div class="field range">
+        <label for="xmin">x 최솟값</label>
+        <input id="xmin" type="text" value="-10" inputmode="decimal" autocomplete="off">
+      </div>
+      <div class="field range">
+        <label for="xmax">x 최댓값</label>
+        <input id="xmax" type="text" value="10" inputmode="decimal" autocomplete="off">
+      </div>
+      <div class="btns">
+        <button id="plotBtn" class="primary" type="button">그래프 그리기</button>
+        <button id="clearBtn" type="button">지우기</button>
+      </div>
     </div>
-    <div class="examples">예시:
-      <button data-e="x**2">x**2</button>
-      <button data-e="sin(x)">sin(x)</button>
-      <button data-e="x**3 - 3*x">x**3 - 3*x</button>
-      <button data-e="exp(x)">exp(x)</button>
-      <button data-e="log(x)">log(x)</button>
+    <div class="chips" id="chips">
+      <span>예시</span>
     </div>
-    <p id="error" role="alert"></p>
-  </div>
+  </section>
 
-  <canvas id="cv" width="1600" height="1000" aria-label="함수와 도함수 그래프"></canvas>
-  <div class="legend">
-    <span><i class="sw" style="background:var(--f)"></i>f(x)</span>
-    <span><i class="sw" style="background:var(--fp)"></i>f'(x)</span>
-    <span><i class="sw" style="background:var(--tan)"></i>접선 (x₀)</span>
-  </div>
+  <div id="error" class="error" role="alert" hidden></div>
 
-  <div class="panel" style="margin-top:14px"><div id="info">그래프를 그리면 도함수 식이 여기에 나옵니다.</div></div>
+  <section class="plot" aria-label="그래프">
+    <div class="canvas-box" id="box">
+      <canvas id="cv" tabindex="0" aria-label="f(x)와 f′(x) 그래프. 마우스나 터치로 값을 확인할 수 있습니다."></canvas>
+    </div>
+    <div class="legend">
+      <span class="key"><span class="swatch" style="background:var(--f)"></span>f(x)</span>
+      <span class="key"><span class="swatch" style="background:var(--d)"></span>f′(x)</span>
+      <span class="readout" id="readout" aria-live="off">그래프 위에 커서를 올려 보세요.</span>
+    </div>
+  </section>
+
+  <section class="result" id="result" hidden aria-label="계산 결과">
+    <dl class="formula">
+      <dt class="f">f(x)</dt><dd id="fText"></dd>
+      <dt class="d">f′(x)</dt><dd id="dText"></dd>
+    </dl>
+    <p class="note" id="note" hidden></p>
+  </section>
+
+  <details>
+    <summary>입력 방법</summary>
+    <ul>
+      <li>거듭제곱은 <code>x^2</code> 또는 <code>x**2</code>, 곱셈은 <code>2*x</code> 또는 <code>2x</code>처럼 쓸 수 있습니다.</li>
+      <li>삼각함수: <code>sin</code> <code>cos</code> <code>tan</code> <code>sec</code> <code>csc</code> <code>cot</code></li>
+      <li>역삼각함수: <code>asin</code> <code>acos</code> <code>atan</code> (<code>arcsin</code> 등도 가능)</li>
+      <li>쌍곡함수: <code>sinh</code> <code>cosh</code> <code>tanh</code></li>
+      <li>지수·로그: <code>exp(x)</code>, <code>e^x</code>, <code>ln(x)</code> 또는 <code>log(x)</code>(자연로그), <code>log10(x)</code>, <code>log2(x)</code>, <code>log(x, 3)</code>(밑이 3인 로그)</li>
+      <li>그 밖에: <code>sqrt(x)</code>, <code>cbrt(x)</code>, <code>abs(x)</code>, 상수 <code>pi</code>, <code>e</code></li>
+      <li>x 범위에도 <code>-2*pi</code>, <code>pi</code>처럼 식을 쓸 수 있습니다.</li>
+      <li>기호 미분이 안 되는 함수는 수치 미분(중심 차분)으로 대신 그립니다.</li>
+    </ul>
+  </details>
 </main>
 
+<script src="https://cdnjs.cloudflare.com/ajax/libs/mathjs/12.4.2/math.min.js"></script>
 <script>
-const $ = id => document.getElementById(id);
-const cv = $("cv"), ctx = cv.getContext("2d");
+(function () {
+  'use strict';
 
-// 입력 전처리: 파이썬 스타일 ** 를 ^ 로 바꿈
-const clean = s => s.replace(/\*\*/g, "^");
+  var $ = function (id) { return document.getElementById(id); };
+  var exprEl = $('expr'), xminEl = $('xmin'), xmaxEl = $('xmax');
+  var errEl = $('error'), resultEl = $('result');
+  var fText = $('fText'), dText = $('dText'), noteEl = $('note');
+  var readout = $('readout');
+  var box = $('box'), cv = $('cv'), ctx = cv.getContext('2d');
 
-function css(name) { return getComputedStyle(document.documentElement).getPropertyValue(name).trim(); }
+  var SAMPLES = 900;
+  var state = null; // 현재 그려진 함수 정보
 
-function sample(fn, xmin, xmax, n = 600) {
-  const pts = [];
-  for (let i = 0; i <= n; i++) {
-    const x = xmin + (xmax - xmin) * i / n;
-    let y;
-    try { y = fn(x); } catch { y = NaN; }
-    pts.push([x, typeof y === "number" && isFinite(y) ? y : NaN]);
+  /* ---------- 입력 정리 ---------- */
+  function normalize(src) {
+    return src
+      .replace(/\*\*/g, '^')
+      .replace(/\barc(sin|cos|tan|sec|csc|cot)h?\b/g, function (m) { return m.replace('arc', 'a'); })
+      .replace(/\bln\s*\(/g, 'log(')
+      .replace(/\blg\s*\(/g, 'log10(')
+      .replace(/²/g, '^2').replace(/³/g, '^3')
+      .replace(/×/g, '*').replace(/÷/g, '/');
   }
-  return pts;
-}
 
-function plot() {
-  $("error").textContent = "";
-  try {
-    const src = clean($("expr").value.trim());
-    const xmin = parseFloat($("xmin").value), xmax = parseFloat($("xmax").value);
-    if (!src) throw new Error("함수를 입력하세요.");
-    if (!(xmin < xmax)) throw new Error("X min은 X max보다 작아야 합니다.");
+  /* ---------- 함수 만들기 ---------- */
+  function toNumberFn(code) {
+    return function (x) {
+      try {
+        var v = code.evaluate({ x: x });
+        return typeof v === 'number' ? v : NaN; // 복소수 등은 그리지 않음
+      } catch (e) { return NaN; }
+    };
+  }
 
-    const node = math.parse(src);
-    const dnode = math.derivative(node, "x");
-    const f = node.compile(), fp = dnode.compile();
-    const F = x => f.evaluate({ x }), FP = x => fp.evaluate({ x });
+  function build(src) {
+    var node = math.parse(normalize(src));
+    var f = toNumberFn(node.compile());
+    var df, dStr, symbolic = true;
 
-    const pts = sample(F, xmin, xmax), dpts = sample(FP, xmin, xmax);
+    try {
+      var dnode = math.derivative(node, 'x');
+      try { dnode = math.simplify(dnode); } catch (e) { /* 단순화 실패는 무시 */ }
+      df = toNumberFn(dnode.compile());
+      dStr = dnode.toString();
+    } catch (e) {
+      symbolic = false;
+      dStr = '기호 미분을 구하지 못했습니다';
+      df = function (x) {
+        var h = 1e-5 * Math.max(1, Math.abs(x));
+        return (f(x + h) - f(x - h)) / (2 * h);
+      };
+    }
+    return { f: f, df: df, fStr: node.toString(), dStr: dStr, symbolic: symbolic };
+  }
 
-    // 접선 (기능 추가 1)
-    let tangent = null, infoLines = [];
-    infoLines.push("f(x)  = " + node.toString());
-    infoLines.push("f'(x) = " + math.simplify(dnode).toString());
-    const x0txt = $("x0").value.trim();
-    if (x0txt !== "") {
-      const x0 = parseFloat(x0txt);
-      const y0 = F(x0), m = FP(x0);
-      if (isFinite(y0) && isFinite(m)) {
-        tangent = { x0, y0, m };
-        infoLines.push(`x₀ = ${x0} 에서  f(x₀) = ${+y0.toFixed(4)},  f'(x₀) = ${+m.toFixed(4)}`);
-        infoLines.push(`접선: y = ${+m.toFixed(4)}·(x − ${x0}) + ${+y0.toFixed(4)}`);
-      } else {
-        infoLines.push("x₀ 에서 함수 또는 도함수가 정의되지 않습니다.");
+  function parseBound(text, label) {
+    var v;
+    try { v = math.evaluate(normalize(text)); } catch (e) { v = NaN; }
+    if (typeof v !== 'number' || !isFinite(v)) throw new Error(label + ' 값을 숫자로 읽을 수 없습니다. 예: -10, 2*pi');
+    return v;
+  }
+
+  /* ---------- 그리기 ---------- */
+  function css(name) { return getComputedStyle(document.documentElement).getPropertyValue(name).trim(); }
+
+  function niceStep(range, target) {
+    var raw = range / target;
+    var p = Math.pow(10, Math.floor(Math.log10(raw)));
+    var f = raw / p;
+    return (f < 1.5 ? 1 : f < 3 ? 2 : f < 7 ? 5 : 10) * p;
+  }
+  function fmt(v) {
+    if (Math.abs(v) < 1e-12) return '0';
+    var a = Math.abs(v);
+    if (a >= 1e6 || a < 1e-4) return v.toExponential(1);
+    return String(parseFloat(v.toPrecision(6)));
+  }
+
+  function layout() {
+    var w = box.clientWidth;
+    var h = Math.round(Math.min(540, Math.max(300, w * 0.62)));
+    var dpr = window.devicePixelRatio || 1;
+    cv.style.height = h + 'px';
+    cv.width = Math.round(w * dpr);
+    cv.height = Math.round(h * dpr);
+    ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+    return { w: w, h: h };
+  }
+
+  function draw(hoverX) {
+    var size = layout(), W = size.w, H = size.h;
+    var c = { grid: css('--grid'), axis: css('--axis'), muted: css('--muted'), f: css('--f'), d: css('--d'), panel: css('--panel') };
+    ctx.clearRect(0, 0, W, H);
+
+    var L = 52, R = 14, T = 12, B = 28;
+    var pw = W - L - R, ph = H - T - B;
+
+    if (!state) { // 빈 그래프
+      ctx.fillStyle = c.muted;
+      ctx.font = '14px ' + css('--sans');
+      ctx.textAlign = 'center';
+      ctx.fillText('함수를 입력하고 “그래프 그리기”를 누르세요', W / 2, H / 2);
+      return;
+    }
+
+    var s = state;
+    var tx = function (x) { return L + (x - s.xmin) / (s.xmax - s.xmin) * pw; };
+    var ty = function (y) { return T + (s.ymax - y) / (s.ymax - s.ymin) * ph; };
+
+    ctx.font = '11px ' + css('--mono');
+
+    // 격자 + 눈금
+    var xs = niceStep(s.xmax - s.xmin, Math.max(3, pw / 90));
+    var ys = niceStep(s.ymax - s.ymin, Math.max(3, ph / 60));
+    ctx.lineWidth = 1;
+    ctx.strokeStyle = c.grid;
+    ctx.fillStyle = c.muted;
+    ctx.textAlign = 'center';
+    ctx.textBaseline = 'top';
+    for (var gx = Math.ceil(s.xmin / xs) * xs; gx <= s.xmax + 1e-9; gx += xs) {
+      var X = Math.round(tx(gx)) + 0.5;
+      ctx.beginPath(); ctx.moveTo(X, T); ctx.lineTo(X, T + ph); ctx.stroke();
+      ctx.fillText(fmt(gx), X, T + ph + 6);
+    }
+    ctx.textAlign = 'right';
+    ctx.textBaseline = 'middle';
+    for (var gy = Math.ceil(s.ymin / ys) * ys; gy <= s.ymax + 1e-9; gy += ys) {
+      var Y = Math.round(ty(gy)) + 0.5;
+      ctx.beginPath(); ctx.moveTo(L, Y); ctx.lineTo(L + pw, Y); ctx.stroke();
+      ctx.fillText(fmt(gy), L - 7, Y);
+    }
+
+    // 축
+    ctx.strokeStyle = c.axis;
+    ctx.lineWidth = 1.2;
+    if (s.xmin <= 0 && s.xmax >= 0) {
+      var ax = Math.round(tx(0)) + 0.5;
+      ctx.beginPath(); ctx.moveTo(ax, T); ctx.lineTo(ax, T + ph); ctx.stroke();
+    }
+    if (s.ymin <= 0 && s.ymax >= 0) {
+      var ay = Math.round(ty(0)) + 0.5;
+      ctx.beginPath(); ctx.moveTo(L, ay); ctx.lineTo(L + pw, ay); ctx.stroke();
+    }
+    ctx.strokeRect(L + 0.5, T + 0.5, pw, ph);
+
+    // 곡선
+    var span = s.ymax - s.ymin;
+    function curve(vals, color, width) {
+      ctx.save();
+      ctx.beginPath(); ctx.rect(L, T, pw, ph); ctx.clip();
+      ctx.strokeStyle = color; ctx.lineWidth = width; ctx.lineJoin = 'round';
+      ctx.beginPath();
+      var pen = false, py = 0;
+      for (var i = 0; i < vals.length; i++) {
+        var y = vals[i];
+        if (!isFinite(y)) { pen = false; continue; }
+        if (pen && Math.abs(y - py) > span * 1.5) pen = false; // 점근선에서 선 끊기
+        var yy = Math.max(-1e6 * span, Math.min(1e6 * span, y));
+        var px = tx(s.xs[i]), pyy = ty(yy);
+        if (!pen) { ctx.moveTo(px, pyy); pen = true; } else ctx.lineTo(px, pyy);
+        py = y;
       }
+      ctx.stroke();
+      ctx.restore();
     }
-    $("info").innerHTML = infoLines.map(l => l.replace(/</g, "&lt;")).join("<br>");
+    curve(s.ys, c.f, 2.2);
+    curve(s.dys, c.d, 2.2);
 
-    draw(pts, dpts, tangent, xmin, xmax);
-  } catch (e) {
-    $("error").textContent = "입력 오류: " + e.message;
-  }
-}
-
-function draw(pts, dpts, tangent, xmin, xmax) {
-  const W = cv.width, H = cv.height, pad = 50;
-  ctx.clearRect(0, 0, W, H);
-
-  // y 범위: 값들의 5~95% 분위로 잡아서 폭주하는 값에 그래프가 눌리지 않게 함
-  const ys = pts.concat(dpts).map(p => p[1]).filter(isFinite).sort((a, b) => a - b);
-  let ymin = -1, ymax = 1;
-  if (ys.length) {
-    ymin = ys[Math.floor(ys.length * 0.03)]; ymax = ys[Math.floor(ys.length * 0.97)];
-    if (ymin === ymax) { ymin -= 1; ymax += 1; }
-    const m = (ymax - ymin) * 0.1; ymin -= m; ymax += m;
-  }
-  const X = x => pad + (x - xmin) / (xmax - xmin) * (W - 2 * pad);
-  const Y = y => H - pad - (y - ymin) / (ymax - ymin) * (H - 2 * pad);
-
-  ctx.font = "22px system-ui, sans-serif";
-  ctx.lineWidth = 1; ctx.strokeStyle = css("--line"); ctx.fillStyle = css("--muted");
-
-  // 격자 + 눈금
-  const ticks = 8;
-  for (let i = 0; i <= ticks; i++) {
-    const x = xmin + (xmax - xmin) * i / ticks, y = ymin + (ymax - ymin) * i / ticks;
-    ctx.beginPath(); ctx.moveTo(X(x), pad); ctx.lineTo(X(x), H - pad); ctx.stroke();
-    ctx.beginPath(); ctx.moveTo(pad, Y(y)); ctx.lineTo(W - pad, Y(y)); ctx.stroke();
-    ctx.textAlign = "center"; ctx.fillText(+x.toPrecision(3), X(x), H - pad + 26);
-    ctx.textAlign = "right";  ctx.fillText(+y.toPrecision(3), pad - 8, Y(y) + 7);
-  }
-  // 축
-  ctx.strokeStyle = css("--muted"); ctx.lineWidth = 2;
-  if (xmin < 0 && xmax > 0) { ctx.beginPath(); ctx.moveTo(X(0), pad); ctx.lineTo(X(0), H - pad); ctx.stroke(); }
-  if (ymin < 0 && ymax > 0) { ctx.beginPath(); ctx.moveTo(pad, Y(0)); ctx.lineTo(W - pad, Y(0)); ctx.stroke(); }
-
-  ctx.save();
-  ctx.beginPath(); ctx.rect(pad, pad, W - 2 * pad, H - 2 * pad); ctx.clip();
-
-  const line = (data, color, width, dash) => {
-    ctx.strokeStyle = color; ctx.lineWidth = width; ctx.setLineDash(dash || []);
-    ctx.beginPath(); let pen = false;
-    for (const [x, y] of data) {
-      if (!isFinite(y)) { pen = false; continue; }
-      pen ? ctx.lineTo(X(x), Y(y)) : ctx.moveTo(X(x), Y(y)); pen = true;
+    // 호버 표시
+    if (hoverX != null && hoverX >= s.xmin && hoverX <= s.xmax) {
+      var hx = tx(hoverX);
+      ctx.strokeStyle = c.axis; ctx.lineWidth = 1; ctx.setLineDash([4, 4]);
+      ctx.beginPath(); ctx.moveTo(hx, T); ctx.lineTo(hx, T + ph); ctx.stroke();
+      ctx.setLineDash([]);
+      [[s.f(hoverX), c.f], [s.df(hoverX), c.d]].forEach(function (p) {
+        if (!isFinite(p[0]) || p[0] < s.ymin || p[0] > s.ymax) return;
+        ctx.beginPath(); ctx.arc(hx, ty(p[0]), 4.5, 0, 6.2832);
+        ctx.fillStyle = c.panel; ctx.fill();
+        ctx.lineWidth = 2; ctx.strokeStyle = p[1]; ctx.stroke();
+      });
     }
-    ctx.stroke(); ctx.setLineDash([]);
-  };
-  line(pts, css("--f"), 4);
-  line(dpts, css("--fp"), 4);
-
-  if (tangent) {
-    const { x0, y0, m } = tangent;
-    line([[xmin, m * (xmin - x0) + y0], [xmax, m * (xmax - x0) + y0]], css("--tan"), 3, [12, 8]);
-    ctx.fillStyle = css("--tan");
-    ctx.beginPath(); ctx.arc(X(x0), Y(y0), 8, 0, Math.PI * 2); ctx.fill();
   }
-  ctx.restore();
-}
 
-function clearAll() {
-  ctx.clearRect(0, 0, cv.width, cv.height);
-  $("info").textContent = "그래프를 그리면 도함수 식이 여기에 나옵니다.";
-  $("error").textContent = "";
-}
+  /* ---------- 실행 ---------- */
+  function showError(msg) {
+    errEl.textContent = msg;
+    errEl.hidden = false;
+  }
 
-$("plot").onclick = plot;
-$("clear").onclick = clearAll;
-document.querySelectorAll("[data-e]").forEach(b => b.onclick = () => { $("expr").value = b.dataset.e; plot(); });
-["expr", "xmin", "xmax", "x0"].forEach(id => $(id).addEventListener("keydown", e => { if (e.key === "Enter") plot(); }));
-window.addEventListener("load", plot);
+  function plot() {
+    errEl.hidden = true;
+    var src = exprEl.value.trim();
+    try {
+      if (!src) throw new Error('함수를 입력해 주세요. 예: sin(x), ln(x), x^3 - 3x');
+      var xmin = parseBound(xminEl.value, 'x 최솟값');
+      var xmax = parseBound(xmaxEl.value, 'x 최댓값');
+      if (xmin >= xmax) throw new Error('x 최솟값은 최댓값보다 작아야 합니다.');
+
+      var fn;
+      try { fn = build(src); }
+      catch (e) { throw new Error('식을 해석할 수 없습니다. 괄호와 함수 이름을 확인해 주세요. (' + e.message + ')'); }
+
+      var xs = new Array(SAMPLES), ys = new Array(SAMPLES), dys = new Array(SAMPLES), all = [];
+      for (var i = 0; i < SAMPLES; i++) {
+        var x = xmin + (xmax - xmin) * i / (SAMPLES - 1);
+        var y = fn.f(x), dy = fn.df(x);
+        if (!isFinite(y)) y = NaN;
+        if (!isFinite(dy)) dy = NaN;
+        xs[i] = x; ys[i] = y; dys[i] = dy;
+        if (!isNaN(y)) all.push(y);
+        if (!isNaN(dy)) all.push(dy);
+      }
+      if (all.length === 0) throw new Error('이 범위에서 계산할 수 있는 값이 없습니다. 정의역과 변수 이름(x)을 확인해 주세요.');
+
+      // 극단값(점근선 등)에 휘둘리지 않도록 1~99 백분위로 y 범위를 정함
+      all.sort(function (a, b) { return a - b; });
+      var lo = all[Math.floor(all.length * 0.01)];
+      var hi = all[Math.min(all.length - 1, Math.floor(all.length * 0.99))];
+      if (hi - lo < 1e-9) { lo -= 1; hi += 1; }
+      var pad = (hi - lo) * 0.1;
+
+      state = {
+        f: fn.f, df: fn.df, xs: xs, ys: ys, dys: dys,
+        xmin: xmin, xmax: xmax, ymin: lo - pad, ymax: hi + pad
+      };
+
+      fText.textContent = fn.fStr;
+      dText.textContent = fn.dStr;
+      noteEl.hidden = fn.symbolic;
+      if (!fn.symbolic) noteEl.textContent = '이 함수는 기호 미분이 지원되지 않아 수치 미분(중심 차분)으로 그렸습니다.';
+      resultEl.hidden = false;
+      readout.textContent = '그래프 위에 커서를 올려 보세요.';
+      draw();
+    } catch (e) {
+      showError(e.message);
+    }
+  }
+
+  function clearAll() {
+    state = null;
+    errEl.hidden = true;
+    resultEl.hidden = true;
+    readout.textContent = '그래프 위에 커서를 올려 보세요.';
+    draw();
+  }
+
+  /* ---------- 호버/터치 ---------- */
+  function onMove(ev) {
+    if (!state) return;
+    var rect = cv.getBoundingClientRect();
+    var L = 52, R = 14, pw = rect.width - L - R;
+    var x = state.xmin + ((ev.clientX - rect.left - L) / pw) * (state.xmax - state.xmin);
+    if (x < state.xmin || x > state.xmax) { draw(); return; }
+    var y = state.f(x), d = state.df(x);
+    var s = function (v) { return isFinite(v) ? fmt(v) : '정의되지 않음'; };
+    readout.textContent = 'x = ' + fmt(x) + '   f = ' + s(y) + '   f′ = ' + s(d);
+    draw(x);
+  }
+  cv.addEventListener('pointermove', onMove);
+  cv.addEventListener('pointerdown', onMove);
+  cv.addEventListener('pointerleave', function () { if (state) draw(); });
+
+  /* ---------- 예시 버튼 ---------- */
+  ['sin(x)', 'x*sin(x)', 'ln(x)', 'tan(x)', 'exp(-x^2)', 'sqrt(x)', 'x^3 - 3x', 'sin(x)/x', 'atan(x)', 'abs(x)']
+    .forEach(function (ex) {
+      var b = document.createElement('button');
+      b.type = 'button';
+      b.className = 'chip';
+      b.textContent = ex;
+      b.addEventListener('click', function () {
+        exprEl.value = ex;
+        if (ex === 'ln(x)' || ex === 'sqrt(x)') { xminEl.value = '0'; xmaxEl.value = '10'; }
+        else if (ex === 'tan(x)') { xminEl.value = '-2*pi'; xmaxEl.value = '2*pi'; }
+        else if (ex === 'sin(x)' || ex === 'x*sin(x)' || ex === 'sin(x)/x') { xminEl.value = '-10'; xmaxEl.value = '10'; }
+        else { xminEl.value = '-5'; xmaxEl.value = '5'; }
+        plot();
+      });
+      $('chips').appendChild(b);
+    });
+
+  $('plotBtn').addEventListener('click', plot);
+  $('clearBtn').addEventListener('click', clearAll);
+  [exprEl, xminEl, xmaxEl].forEach(function (el) {
+    el.addEventListener('keydown', function (e) { if (e.key === 'Enter') plot(); });
+  });
+
+  var resizeTimer;
+  window.addEventListener('resize', function () {
+    clearTimeout(resizeTimer);
+    resizeTimer = setTimeout(function () { draw(); }, 60);
+  });
+  if (window.matchMedia) {
+    window.matchMedia('(prefers-color-scheme: dark)').addEventListener('change', function () { draw(); });
+  }
+
+  /* ---------- 시작 ---------- */
+  if (typeof math === 'undefined') {
+    showError('수식 라이브러리(math.js)를 불러오지 못했습니다. 인터넷 연결을 확인하고 새로고침해 주세요.');
+    draw();
+  } else {
+    plot();
+  }
+})();
 </script>
 </body>
 </html>
